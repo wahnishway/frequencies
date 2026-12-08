@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frequencies</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Frequencies">
+<meta name="theme-color" content="#0e0b08">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#0e0b08; --card:#17130e; --card2:#1f1a13; --line:#2d261c;
+  --gold:#deba6e; --gold2:#f3d99c; --text:#efe7da; --dim:#a39886; --faint:#6f6658;
+  --serif: "New York", ui-serif, Georgia, "Times New Roman", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px}
+body{min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 150px);
+  background:radial-gradient(120% 60% at 50% -10%, #2a2013 0%, var(--bg) 60%) fixed}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+h1{font-family:var(--serif);font-weight:500;font-size:30px;letter-spacing:.2px;margin:6px 0 2px}
+h2{font-family:var(--serif);font-weight:500;font-size:20px;margin:26px 0 10px;color:var(--gold2)}
+.sub{color:var(--dim);font-size:14px;margin:0}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.chip{font-size:13px;color:var(--gold2);border:1px solid #4a3b22;background:#1d170e;border-radius:999px;padding:6px 11px;white-space:nowrap}
+.view{display:none}.view.on{display:block}
+
+/* setup */
+.setup{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.setup p{color:var(--dim);line-height:1.5;margin:6px 0 12px;font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--gold);color:#1a1309;font-weight:600;border-radius:14px;padding:13px 18px;width:100%;font-size:16px}
+.btn.ghost{background:transparent;color:var(--gold2);border:1px solid #4a3b22}
+.status{font-size:14px;color:var(--gold2);margin-top:10px;min-height:1.2em}
+.warn{font-size:14px;color:#e8c07a;background:#2a200f;border:1px solid #4a3b22;border-radius:12px;padding:10px 12px;margin-top:12px;line-height:1.45}
+
+/* track list */
+.sec{margin-top:8px}
+.track{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:13px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:8px}
+.track .dot{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card2);border:1px solid var(--line);color:var(--gold)}
+.track .dot svg{width:16px;height:16px}
+.track .meta{flex:1;min-width:0}
+.track .t{font-size:16px}
+.track .n{font-size:13px;color:var(--dim);margin-top:2px}
+.track .len{font-size:13px;color:var(--faint);font-variant-numeric:tabular-nums}
+.track.missing{opacity:.38}
+.track.playing{border-color:#6a5430;background:#211a10}
+.track.playing .dot{background:var(--gold);color:#1a1309;border-color:var(--gold)}
+
+/* player */
+.player{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 70px);background:rgba(28,23,16,.94);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid #3a2f1f;border-radius:20px;padding:12px 14px 10px;display:none;z-index:5}
+.player.on{display:block}
+.prow{display:flex;align-items:center;gap:12px}
+.ptitle{flex:1;min-width:0}
+.ptitle .t{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptitle .n{font-size:12px;color:var(--dim);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbtn{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#1a1309;flex:none}
+.pbtn svg{width:20px;height:20px}
+.sbtn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--gold2);flex:none;font-size:12px;font-weight:600}
+.sbtn.on{background:#3a2f1f}
+.bar{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:4px;background:linear-gradient(var(--gold),var(--gold)) 0/var(--p,0%) 100% no-repeat, #3a3125;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--gold2);border:0}
+.timerline{font-size:12px;color:var(--gold2);margin-top:4px;min-height:14px;text-align:center}
+
+/* tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:8px 6px calc(env(safe-area-inset-bottom) + 6px);
+  background:rgba(14,11,8,.96);border-top:1px solid var(--line);z-index:6}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--faint);padding:4px 10px;min-width:64px}
+.tab svg{width:22px;height:22px}
+.tab.on{color:var(--gold)}
+
+/* challenge */
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
+.big{font-family:var(--serif);font-size:44px;color:var(--gold2);line-height:1}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:16px}
+.day{text-align:center;font-size:11px;color:var(--faint)}
+.day .c{width:100%;aspect-ratio:1;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;margin-bottom:5px;font-size:12px;color:var(--dim);background:var(--card2)}
+.day.done .c{background:var(--gold);color:#1a1309;border-color:var(--gold)}
+.day.part .c{border-color:#6a5430;color:var(--gold2)}
+.today{margin-top:14px;font-size:14px;color:var(--dim)}
+.meter{height:6px;background:#2d261c;border-radius:6px;margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--gold);width:0}
+
+/* journal */
+textarea{width:100%;min-height:110px;background:var(--card2);border:1px solid var(--line);border-radius:14px;color:var(--text);font:inherit;padding:12px;resize:vertical;margin:10px 0}
+.entry{border-top:1px solid var(--line);padding:12px 0}
+.entry:first-child{border-top:0}
+.entry .d{font-size:12px;color:var(--gold2)}
+.entry .x{margin-top:4px;line-height:1.5;white-space:pre-wrap}
+
+/* guide */
+.guide ol,.guide ul{padding-left:20px;line-height:1.6;color:var(--text)}
+.guide li{margin:6px 0}
+.guide p{line-height:1.55;color:var(--dim)}
+.small{font-size:13px;color:var(--faint)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:9}
+.modal.on{display:flex}
+.sheet{background:var(--card);border-top-left-radius:22px;border-top-right-radius:22px;width:100%;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);border-top:1px solid #3a2f1f}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.opt{padding:12px 0;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text)}
+.opt.on{border-color:var(--gold);color:var(--gold2)}
+</style>
+</head>
+<body>
+
+<!-- LISTEN -->
+<section class="view on" id="v-listen">
+  <div class="top">
+    <div><h1>Frequencies</h1><p class="sub" id="greet">Take a breath. Press play.</p></div>
+    <span class="chip" id="streakChip">Day 0 of 7</span>
+  </div>
+  <div class="setup" id="setup" hidden>
+    <h2 style="margin-top:0">Load your tracks</h2>
+    <p>Tap below and pick your MP3s from the <b>Files</b> app (the "For Phone" folder you saved). Select them all at once. They're stored on this phone, so they'll play without internet after this.</p>
+    <button class="btn" id="pick">Choose MP3 files</button>
+    <div class="status" id="status"></div>
+    <div class="warn" id="notStandalone" hidden>You're in Safari. Add this page to your Home Screen first, then open it from the icon and load your tracks there. An iPhone keeps the Home Screen app's storage separate from Safari's.</div>
+  </div>
+  <div id="list"></div>
+</section>
+
+<!-- CHALLENGE -->
+<section class="view" id="v-challenge">
+  <h1>7-Day Challenge</h1>
+  <p class="sub">10 minutes a day, 7 days straight. The app counts your listening time on its own.</p>
+  <div class="card">
+    <div class="big" id="streakBig">0</div>
+    <div class="sub" id="streakLabel">days in a row</div>
+    <div class="days" id="days"></div>
+    <div class="today" id="todayLine"></div>
+    <div class="meter"><i id="todayMeter"></i></div>
+  </div>
+  <div class="card">
+    <div class="sub">Total listening</div>
+    <div style="font-size:22px;margin-top:4px" id="totalLine">0 min</div>
+  </div>
+</section>
+
+<!-- JOURNAL -->
+<section class="view" id="v-journal">
+  <h1>Journal</h1>
+  <p class="sub">After you listen, take a moment. What shifted in your body, mind or mood?</p>
+  <div class="card">
+    <div class="small" id="jFor">New note</div>
+    <textarea id="jText" placeholder="How do you feel right now?"></textarea>
+    <button class="btn" id="jSave">Save note</button>
+  </div>
+  <div class="card" id="jList"></div>
+</section>
+
+<!-- GUIDE -->
+<section class="view guide" id="v-guide">
+  <h1>How to listen</h1>
+  <div class="card">
+    <h2 style="margin-top:0">Where to start</h2>
+    <ol>
+      <li><b>Day 1:</b> 432 Hz with music, 3 minutes.</li>
+      <li><b>Next 7 days:</b> 432 Hz with music, 10 minutes, once a day.</li>
+      <li><b>Then explore:</b> single-tone, pure-tone, or the longer music tracks.</li>
+    </ol>
+    <p>Don't stack several tracks back to back. One session at a time.</p>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Each session</h2>
+    <ul>
+      <li>Find a spot where you won't be interrupted.</li>
+      <li>Speaker or headphones both work.</li>
+      <li>Take a few deep breaths before you press play.</li>
+      <li>Release expectations. If your mind wanders, come back to the sound.</li>
+      <li>When it ends, pause before your next task and notice how you feel.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Track types</h2>
+    <p><b style="color:var(--text)">With music:</b> the frequencies inside a gentle music bed. Easiest place to start.<br>
+    <b style="color:var(--text)">Single-tone:</b> one steady tone with a soft waterfall texture.<br>
+    <b style="color:var(--text)">Pure-tone:</b> the frequency alone, nothing else.</p>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">On this phone</h2>
+    <p id="storageLine">Checking storage…</p>
+    <button class="btn ghost" id="addMore">Add or replace tracks</button>
+    <div class="status" id="status2"></div>
+    <button class="btn ghost" id="wipe" style="margin-top:10px;color:#e59a8a;border-color:#4a2a22">Remove all tracks from this phone</button>
+  </div>
+</section>
+
+<input type="file" id="file" accept=".mp3,audio/mpeg" multiple hidden>
+
+<div class="player" id="player">
+  <div class="prow">
+    <button class="sbtn" id="back15" aria-label="Back 15 seconds">-15</button>
+    <div class="ptitle"><div class="t" id="pT"></div><div class="n" id="pN"></div></div>
+    <button class="sbtn" id="loopBtn" aria-label="Repeat"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></button>
+    <button class="sbtn" id="timerBtn" aria-label="Sleep timer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <button class="pbtn" id="playBtn" aria-label="Play or pause"></button>
+  </div>
+  <div class="bar"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0"><span id="dur">0:00</span></div>
+  <div class="timerline" id="timerLine"></div>
+</div>
+
+<nav class="tabs">
+  <button class="tab on" data-v="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg>Listen</button>
+  <button class="tab" data-v="challenge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>Challenge</button>
+  <button class="tab" data-v="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 9h8M8 13h6"/></svg>Journal</button>
+  <button class="tab" data-v="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Guide</button>
+</nav>
+
+<div class="modal" id="timerModal">
+  <div class="sheet">
+    <h2 style="margin:0">Sleep timer</h2>
+    <p class="sub" style="margin-top:4px">Stops playback after</p>
+    <div class="opts" id="timerOpts"></div>
+    <button class="btn ghost" id="timerClose">Done</button>
+  </div>
+</div>
+
+<audio id="audio" preload="metadata" playsinline></audio>
+
+<script>
+const CAT = [
+  {sec:"Start here", items:[
+    ["f01","432 Hz with music","Day one. Ease in.",213],
+    ["f02","432 Hz with music","Once a day for your first week.",600]]},
+  {sec:"With music", items:[
+    ["f03","432 Hz with music","Longer session",1480],
+    ["f04","432 Hz with music","Deep session",3723]]},
+  {sec:"Single-tone", items:[
+    ["f05","432 Hz single-tone","Waterfall texture",960],
+    ["f06","528 Hz single-tone","Waterfall texture",911]]},
+  {sec:"Pure-tone", items:[
+    ["f07","432 Hz pure-tone","Tone only",900],
+    ["f08","528 Hz pure-tone","Tone only",900],
+    ["f09","432 Hz pure-tone","Tone only, long",3600],
+    ["f10","528 Hz pure-tone","Tone only, long",3600]]},
+  {sec:"Guided meditations", items:[
+    ["m01","Belief Breakthrough","Guided",1480],
+    ["m02","Receiving and Knowing","Guided",2228],
+    ["m03","Strengthening Your Gifts","Guided",2291],
+    ["m04","Grounding the Circuit","Guided",1325]]},
+  {sec:"Meditation music only", items:[
+    ["m05","Belief Breakthrough","Music only",1480],
+    ["m06","Receiving and Knowing","Music only",2228],
+    ["m07","Strengthening Your Gifts","Music only",2291],
+    ["m08","Grounding the Circuit","Music only",1325]]},
+  {sec:"Intro talks", items:[
+    ["g01","How to listen","Short intro",100],
+    ["g02","Bundle intro","Short intro",141],
+    ["g03","Continue your journey","Short intro",122]]},
+];
+const BYID = {}; CAT.forEach(s=>s.items.forEach(i=>BYID[i[0]]={id:i[0],title:i[1],note:i[2],len:i[3],sec:s.sec}));
+
+const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>';
+const $ = s => document.querySelector(s);
+const fmt = s => { s=Math.max(0,Math.floor(s||0)); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+  return h? `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}` : `${m}:${String(x).padStart(2,'0')}`; };
+const lenLabel = s => s>=3300 ? Math.round(s/60/60*10)/10+" hr" : Math.floor(s/60)+" min";
+const standalone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+
+/* ---------- storage (IndexedDB) ---------- */
+let dbp;
+function db(){ return dbp ||= new Promise((res,rej)=>{ const r=indexedDB.open('freq',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('tracks'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function tx(mode, fn){ const d=await db(); return new Promise((res,rej)=>{ const t=d.transaction('tracks',mode); const st=t.objectStore('tracks');
+  const req=fn(st); t.oncomplete=()=>res(req ? req.result : undefined); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); }); }
+const putTrack=(id,blob)=>tx('readwrite',s=>s.put(blob,id));
+const getTrack=id=>tx('readonly',s=>s.get(id));
+const listIds=()=>tx('readonly',s=>s.getAllKeys());
+const clearAll=()=>tx('readwrite',s=>s.clear());
+
+function idFromName(name){
+  const m = name.match(/^\s*([fmg]\d\d)\b/i); if(m) return m[1].toLowerCase();
+  const n = name.toLowerCase().replace(/[^a-z0-9]+/g,' ');
+  const rules = [
+    [/432hz with music 3 min/,'f01'],[/432hz with music 10 min/,'f02'],[/432hz with music 24|meditation music 24/,'f03'],[/432hz (with music )?1 hour with music|432hz with music 1 hour/,'f04'],
+    [/432hz single ?tone|432hz singe tone|waterfall 15/,'f05'],[/528hz single ?tone|528hz waterfall/,'f06'],
+    [/432hz pure ?tone 15|432hz 15 minute pure/,'f07'],[/528hz pure ?tone 15|528hz golden ratio 15|528hz 15 min/,'f08'],
+    [/432hz pure ?(tone )?1 hour/,'f09'],[/528hz pure ?(tone )?1 hour/,'f10'],
+    [/music only 1|instrumental intuitive/,'m05'],[/music only 2|instrumental receiving/,'m06'],[/music only 3|instrumental stren/,'m07'],[/music only 4|instrumental grounding/,'m08'],
+    [/belief breakthrough/,'m01'],[/receiving (and )?knowing/,'m02'],[/strengthening/,'m03'],[/grounding/,'m04'],
+  ];
+  for (const [re,id] of rules) if (re.test(n)) return id;
+  return null;
+}
+
+/* ---------- list ---------- */
+let have = new Set(), current = null;
+async function renderList(){
+  have = new Set(await listIds().catch(()=>[]));
+  const L = $('#list'); L.innerHTML='';
+  $('#setup').hidden = have.size>0;
+  $('#notStandalone').hidden = standalone || have.size>0;
+  for (const s of CAT){
+    const ok = s.items.filter(i=>have.has(i[0]));
+    if (have.size && !ok.length) continue;
+    const h=document.createElement('h2'); h.textContent=s.sec; L.appendChild(h);
+    for (const [id,title,note,len] of s.items){
+      const b=document.createElement('button'); b.className='track'+(have.has(id)?'':' missing')+(current===id?' playing':''); b.dataset.id=id;
+      b.innerHTML=`<span class="dot">${current===id && !audio.paused?ICON_PAUSE:ICON_PLAY}</span><span class="meta"><div class="t"></div><div class="n"></div></span><span class="len">${lenLabel(len)}</span>`;
+      b.querySelector('.t').textContent=title; b.querySelector('.n').textContent=note;
+      b.onclick=()=> have.has(id) ? toggle(id) : flash('Load this track from the Guide tab.');
+      L.appendChild(b);
+    }
+  }
+  storageLine();
+}
+function flash(msg){ $('#greet').textContent=msg; setTimeout(()=>$('#greet').textContent=greet(),3000); }
+function greet(){ const h=new Date().getHours(); return (h<12?'Good morning.':h<18?'Good afternoon.':'Good evening.')+' Take a breath.'; }
+
+/* ---------- loading files ---------- */
+let statusEl = '#status';
+$('#pick').onclick=()=>{ statusEl='#status'; $('#file').click(); };
+$('#addMore').onclick=()=>{ statusEl='#status2'; $('#file').click(); };
+$('#file').onchange = async e => {
+  const files=[...e.target.files]; e.target.value=''; if(!files.length) return;
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch(_){}
+  let saved=0, skipped=[];
+  for (let i=0;i<files.length;i++){
+    const f=files[i], id=idFromName(f.name);
+    $(statusEl).textContent=`Saving ${i+1} of ${files.length}…`;
+    if(!id){ skipped.push(f.name); continue; }
+    try { await putTrack(id, f); saved++; }
+    catch(err){ $(statusEl).textContent=`Stopped at ${f.name}: ${err && err.name==='QuotaExceededError' ? 'phone storage is full' : (err && err.message || err)}`; await renderList(); return; }
+  }
+  $(statusEl).textContent=`Saved ${saved} track${saved===1?'':'s'}.`+(skipped.length?` Didn't recognize: ${skipped.join(', ')}`:'');
+  await renderList();
+};
+async function storageLine(){
+  let t=`${have.size} of 21 tracks saved on this phone.`;
+  try{ if(navigator.storage&&navigator.storage.estimate){ const e=await navigator.storage.estimate(); t+=` Using about ${Math.round((e.usage||0)/1048576)} MB.`; } }catch(_){}
+  $('#storageLine').textContent=t;
+}
+$('#wipe').onclick=async()=>{ if(!confirm('Remove all tracks from this phone? You can load them again from Files.'))return;
+  audio.pause(); audio.removeAttribute('src'); current=null; $('#player').classList.remove('on'); await clearAll(); await renderList(); $('#status2').textContent='Removed.'; };
+
+/* ---------- player ---------- */
+const audio=$('#audio'); let objUrl=null;
+async function toggle(id){
+  if (current===id){ audio.paused ? audio.play() : audio.pause(); return; }
+  const blob = await getTrack(id); if(!blob){ flash('That track is missing. Load it again.'); return; }
+  if (objUrl) URL.revokeObjectURL(objUrl);
+  objUrl = URL.createObjectURL(blob); current=id;
+  audio.src=objUrl; audio.loop=loopOn; audio.currentTime=0;
+  const t=BYID[id]; $('#pT').textContent=t.title; $('#pN').textContent=t.note+' · '+lenLabel(t.len); $('#dur').textContent=fmt(t.len);
+  $('#player').classList.add('on'); $('#jFor').textContent='Note for: '+t.title+' ('+t.note.toLowerCase()+')';
+  if ('mediaSession' in navigator){
+    navigator.mediaSession.metadata=new MediaMetadata({title:t.title, artist:t.note, album:'Frequencies',
+      artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'},{src:'icon-192.png',sizes:'192x192',type:'image/png'}]});
+  }
+  try{ await audio.play(); }catch(_){}
+  renderList();
+}
+$('#playBtn').onclick=()=>{ if(!current) return; audio.paused?audio.play():audio.pause(); };
+$('#back15').onclick=()=>{ audio.currentTime=Math.max(0,audio.currentTime-15); };
+let loopOn=false; $('#loopBtn').onclick=()=>{ loopOn=!loopOn; audio.loop=loopOn; $('#loopBtn').classList.toggle('on',loopOn); };
+function paintPlay(){ $('#playBtn').innerHTML = audio.paused?ICON_PLAY:ICON_PAUSE;
+  document.querySelectorAll('.track').forEach(b=>{ const on=b.dataset.id===current; b.classList.toggle('playing',on); b.querySelector('.dot').innerHTML = on&&!audio.paused?ICON_PAUSE:ICON_PLAY; }); }
+audio.addEventListener('play',paintPlay); audio.addEventListener('pause',paintPlay);
+audio.addEventListener('ended',()=>{ paintPlay(); go('journal'); });
+let seeking=false; const seek=$('#seek');
+seek.addEventListener('input',()=>{ seeking=true; const d=audio.duration||BYID[current]?.len||0; $('#cur').textContent=fmt(seek.value/1000*d); seek.style.setProperty('--p',seek.value/10+'%'); });
+seek.addEventListener('change',()=>{ const d=audio.duration||0; if(d) audio.currentTime=seek.value/1000*d; seeking=false; });
+audio.addEventListener('loadedmetadata',()=>{ if(isFinite(audio.duration)) $('#dur').textContent=fmt(audio.duration); });
+
+/* listening time + challenge */
+let lastT=null;
+audio.addEventListener('timeupdate',()=>{
+  const d=audio.duration||0, c=audio.currentTime;
+  if(!seeking && d){ seek.value=Math.round(c/d*1000); seek.style.setProperty('--p',(c/d*100)+'%'); $('#cur').textContent=fmt(c); }
+  if(!audio.paused && lastT!==null){ const dt=c-lastT; if(dt>0 && dt<2) addListen(dt); }
+  lastT=c;
+});
+audio.addEventListener('seeking',()=>{ lastT=null; }); audio.addEventListener('pause',()=>{ lastT=null; });
+
+const KEY='freq-log-v1'; const log = JSON.parse(localStorage.getItem(KEY)||'{}');
+const dayKey = d => { const x=new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
+let saveTick=0;
+function addListen(sec){ const k=dayKey(Date.now()); log[k]=(log[k]||0)+sec; if(++saveTick%8===0){ localStorage.setItem(KEY,JSON.stringify(log)); renderChallenge(); } }
+window.addEventListener('pagehide',()=>localStorage.setItem(KEY,JSON.stringify(log)));
+document.addEventListener('visibilitychange',()=>localStorage.setItem(KEY,JSON.stringify(log)));
+const GOAL=600;
+function streak(){ let n=0; const d=new Date(); if((log[dayKey(d)]||0)<GOAL) d.setDate(d.getDate()-1);
+  while((log[dayKey(d)]||0)>=GOAL){ n++; d.setDate(d.getDate()-1); } return n; }
+function renderChallenge(){
+  const s=streak(); $('#streakBig').textContent=s; $('#streakLabel').textContent=(s===1?'day':'days')+' in a row';
+  $('#streakChip').textContent = s>=7 ? `${s}-day streak ✦` : `Day ${s} of 7`;
+  const D=$('#days'); D.innerHTML=''; const names=['S','M','T','W','T','F','S'];
+  for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const v=log[dayKey(d)]||0;
+    const el=document.createElement('div'); el.className='day'+(v>=GOAL?' done':v>0?' part':'');
+    el.innerHTML=`<div class="c">${v>=GOAL?'✓':d.getDate()}</div>${i===0?'Today':names[d.getDay()]}`; D.appendChild(el); }
+  const t=log[dayKey(Date.now())]||0; const left=Math.max(0,GOAL-t);
+  $('#todayLine').textContent = left ? `Today: ${Math.floor(t/60)} of 10 minutes. ${Math.ceil(left/60)} to go.` : `Today: done. ${Math.round(t/60)} minutes listened.`;
+  $('#todayMeter').style.width=Math.min(100,t/GOAL*100)+'%';
+  const tot=Object.values(log).reduce((a,b)=>a+b,0); $('#totalLine').textContent = tot>=3600 ? `${(tot/3600).toFixed(1)} hours` : `${Math.round(tot/60)} min`;
+}
+
+/* sleep timer */
+let timerEnd=null, timerIv=null;
+const OPTS=[['Off',0],['10 min',10],['15 min',15],['30 min',30],['45 min',45],['1 hour',60]];
+function renderOpts(){ const O=$('#timerOpts'); O.innerHTML=''; for(const [l,m] of OPTS){ const b=document.createElement('button'); b.className='opt'; b.textContent=l;
+  b.onclick=()=>{ setTimer(m); $('#timerModal').classList.remove('on'); }; O.appendChild(b);} }
+function setTimer(min){ clearInterval(timerIv); timerEnd = min? Date.now()+min*60000 : null; $('#timerBtn').classList.toggle('on',!!min);
+  if(min) timerIv=setInterval(()=>{ const left=timerEnd-Date.now(); if(left<=0){ audio.pause(); setTimer(0); return; } $('#timerLine').textContent='Stops in '+fmt(left/1000); },1000);
+  else $('#timerLine').textContent=''; }
+$('#timerBtn').onclick=()=>$('#timerModal').classList.add('on');
+$('#timerClose').onclick=()=>$('#timerModal').classList.remove('on');
+$('#timerModal').onclick=e=>{ if(e.target.id==='timerModal') $('#timerModal').classList.remove('on'); };
+
+if('mediaSession' in navigator){
+  const ms=navigator.mediaSession;
+  ms.setActionHandler('play',()=>audio.play()); ms.setActionHandler('pause',()=>audio.pause());
+  try{ ms.setActionHandler('seekbackward',()=>audio.currentTime=Math.max(0,audio.currentTime-15)); ms.setActionHandler('seekforward',()=>audio.currentTime=Math.min(audio.duration||0,audio.currentTime+15)); }catch(_){}
+}
+
+/* journal */
+const JKEY='freq-journal-v1'; const journal=JSON.parse(localStorage.getItem(JKEY)||'[]');
+function renderJournal(){ const L=$('#jList'); L.innerHTML='';
+  if(!journal.length){ L.innerHTML='<div class="small">Your notes will show here.</div>'; return; }
+  for(const e of journal.slice().reverse()){ const d=document.createElement('div'); d.className='entry';
+    d.innerHTML='<div class="d"></div><div class="x"></div>'; d.querySelector('.d').textContent=new Date(e.at).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(e.track?' · '+e.track:'');
+    d.querySelector('.x').textContent=e.text; L.appendChild(d);} }
+$('#jSave').onclick=()=>{ const text=$('#jText').value.trim(); if(!text) return; const t=current&&BYID[current];
+  journal.push({at:Date.now(), track: t? t.title+' ('+t.note.toLowerCase()+')' : '', text}); localStorage.setItem(JKEY,JSON.stringify(journal));
+  $('#jText').value=''; renderJournal(); };
+
+/* tabs */
+function go(v){ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+  if(v==='challenge') renderChallenge(); if(v==='journal') renderJournal(); if(v==='guide') storageLine(); scrollTo(0,0); }
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.v));
+
+$('#greet').textContent=greet(); renderOpts(); paintPlay(); renderChallenge(); renderList();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
