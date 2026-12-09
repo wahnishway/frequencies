@@ -106,6 +106,34 @@ textarea{width:100%;min-height:110px;background:var(--card2);border:1px solid va
 .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .opt{padding:12px 0;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text)}
 .opt.on{border-color:var(--gold);color:var(--gold2)}
+
+/* practice */
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-top:14px;overflow:hidden}
+.pcard.done{border-color:#6a5430}
+.pthumb{display:block;position:relative;aspect-ratio:16/9;background:#000 center/cover no-repeat}
+.pthumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.75))}
+.pthumb .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;background:rgba(222,186,110,.95);color:#1a1309;display:grid;place-items:center;z-index:1}
+.pthumb .play svg{width:22px;height:22px;margin-left:3px}
+.pthumb .dur{position:absolute;right:10px;bottom:10px;z-index:1;font-size:12px;color:#fff;background:rgba(0,0,0,.7);padding:3px 7px;border-radius:6px}
+.pbody{padding:14px 16px 16px}
+.kind{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.ptitle2{font-size:17px;margin-top:4px;line-height:1.3}
+.pby{font-size:13px;color:var(--dim);margin-top:3px}
+.prow2{display:flex;gap:8px;margin-top:12px}
+.check{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;border:1px solid #4a3b22;color:var(--gold2);font-weight:600}
+.check.on{background:var(--gold);color:#1a1309;border-color:var(--gold)}
+.alts{margin-top:10px;font-size:14px}
+.alts summary{color:var(--dim);cursor:pointer;padding:4px 0}
+.alts a{display:block;color:var(--gold2);text-decoration:none;padding:9px 0;border-top:1px solid var(--line)}
+.alts a span{color:var(--faint);font-size:12px;display:block;margin-top:2px}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;margin-top:14px}
+.seg button{flex:1;padding:9px;border-radius:9px;font-size:14px;color:var(--dim)}
+.seg button.on{background:#3a2f1f;color:var(--gold2)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.cal div{aspect-ratio:1;border-radius:10px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;font-size:11px;color:var(--faint);line-height:1.1;text-align:center}
+.cal div.b{border-color:#6a5430;color:var(--gold2)}
+.cal div.full{background:var(--gold);color:#1a1309;border-color:var(--gold)}
+.tab{min-width:56px;padding:4px 6px}
 </style>
 </head>
 <body>
@@ -124,6 +152,33 @@ textarea{width:100%;min-height:110px;background:var(--card2);border:1px solid va
     <div class="warn" id="notStandalone" hidden>You're in Safari. Add this page to your Home Screen first, then open it from the icon and load your tracks there. An iPhone keeps the Home Screen app's storage separate from Safari's.</div>
   </div>
   <div id="list"></div>
+</section>
+
+<!-- PRACTICE -->
+<section class="view" id="v-practice">
+  <div class="top">
+    <div><h1>Daily practice</h1><p class="sub" id="pSub">Breathe every day. Body work rotates.</p></div>
+    <span class="chip" id="pChip">0-day streak</span>
+  </div>
+  <div class="seg" id="pSeg">
+    <button data-b="bio">Bioenergetics day</button>
+    <button data-b="tre">TRE day</button>
+  </div>
+  <div id="pCards"></div>
+  <div class="card">
+    <div class="sub">Last 14 days</div>
+    <div class="cal" id="pCal"></div>
+    <p class="small" style="margin:10px 0 0">Gold = breath and body work both done. Outlined = one of the two.</p>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Keep it safe</h2>
+    <ul style="padding-left:20px;line-height:1.55;margin:0;color:var(--dim)">
+      <li>Do breathwork sitting or lying down, never while driving or in water.</li>
+      <li>Strong breathwork can cause tingling or light-headedness. Return to normal breathing anytime.</li>
+      <li>TRE: to stop the shaking, straighten your legs and lie flat. Start with 10 to 15 minutes of shaking.</li>
+      <li>Check with your doctor first if you're pregnant, have a heart condition, seizures or high blood pressure.</li>
+    </ul>
+  </div>
 </section>
 
 <!-- CHALLENGE -->
@@ -208,6 +263,7 @@ textarea{width:100%;min-height:110px;background:var(--card2);border:1px solid va
 
 <nav class="tabs">
   <button class="tab on" data-v="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg>Listen</button>
+  <button class="tab" data-v="practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M12 7v6M7 10l5 2 5-2M9 21l3-8 3 8"/></svg>Practice</button>
   <button class="tab" data-v="challenge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>Challenge</button>
   <button class="tab" data-v="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 9h8M8 13h6"/></svg>Journal</button>
   <button class="tab" data-v="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Guide</button>
@@ -431,10 +487,66 @@ $('#jSave').onclick=()=>{ const text=$('#jText').value.trim(); if(!text) return;
   journal.push({at:Date.now(), track: t? t.title+' ('+t.note.toLowerCase()+')' : '', text}); localStorage.setItem(JKEY,JSON.stringify(journal));
   $('#jText').value=''; renderJournal(); };
 
+/* ---------- daily practice ---------- */
+const PRACTICE = {
+  breath: {kind:'Breathe · every day', main:['0iv__0Kwvzg','40 Minute Breathwork Journey To Rewire Your Subconscious Mind','Breathe With Sandy','40:01'],
+    alts:[['1ncXO8Dj1qU','1 Hour Journey to Let Go and Embrace New Beginnings','Breathe With Sandy · 1:00:19'],
+          ['UfNCG89Qsjs','Release What You\'ve Been Holding (1 hour)','Breathe With Sandy · 1:04:38']]},
+  tre: {kind:'Body · TRE day', main:['QoB9wpuO688','TRE Follow-Along Session with Dr. Berceli','Dr. David Berceli, creator of TRE','24:35'],
+    alts:[['FeUioDuJjFI','First time? Full TRE instructions (official)','TRE for All · 13:28'],
+          ['eT8042h1Efk','Take a Deep Breath: full guided TRE session','Dr. Berceli · 24:38']]},
+  bio: {kind:'Body · Bioenergetics day', main:['lU5u53Lx0as','Daily Bioenergetics routine','Elliott Hulse','33:21'],
+    alts:[['wX9bz0rpFig','Bioenergetic Workout #1: Deep Grounding','Body-Based Therapy · 22:17'],
+          ['i5S0RGgvNgk','Bioenergetic Exercise Class (full)','Leah Benson, therapist · 56:34']]},
+};
+const PKEY='freq-practice-v1'; const plog=JSON.parse(localStorage.getItem(PKEY)||'{"days":{},"override":{}}');
+const savePL=()=>localStorage.setItem(PKEY,JSON.stringify(plog));
+const yt=id=>'https://www.youtube.com/watch?v='+id;
+function bodyFor(k){ // rotation: the body day after your last completed body day, starting with Bioenergetics
+  if(plog.override[k]) return plog.override[k];
+  const today=plog.days[k]; if(today&&today.body) return today.body;
+  const past=Object.keys(plog.days).filter(d=>d<k&&plog.days[d].body).sort();
+  if(!past.length) return 'bio';
+  return plog.days[past[past.length-1]].body==='bio'?'tre':'bio';
+}
+function pStreak(){ let n=0; const d=new Date(); const full=x=>{const v=plog.days[dayKey(x)]; return v&&v.breath&&v.body;};
+  if(!full(d)) d.setDate(d.getDate()-1); while(full(d)){ n++; d.setDate(d.getDate()-1);} return n; }
+function pCard(key, slot, doneFlag){
+  const P=PRACTICE[key], [id,title,by,dur]=P.main;
+  const c=document.createElement('div'); c.className='pcard'+(doneFlag?' done':'');
+  c.innerHTML=`<a class="pthumb" href="${yt(id)}" target="_blank" rel="noopener" style="background-image:url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)">
+      <span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span><span class="dur">${dur}</span></a>
+    <div class="pbody"><div class="kind"></div><div class="ptitle2"></div><div class="pby"></div>
+      <div class="prow2"><button class="check${doneFlag?' on':''}">${doneFlag?'✓ Done today':'Mark done'}</button></div>
+      <details class="alts"><summary>Other sessions</summary></details></div>`;
+  c.querySelector('.kind').textContent=P.kind; c.querySelector('.ptitle2').textContent=title; c.querySelector('.pby').textContent=by;
+  const det=c.querySelector('details');
+  for(const [aid,at,ab] of P.alts){ const a=document.createElement('a'); a.href=yt(aid); a.target='_blank'; a.rel='noopener'; a.textContent=at; const s=document.createElement('span'); s.textContent=ab; a.appendChild(s); det.appendChild(a); }
+  c.querySelector('.check').onclick=()=>{ const k=dayKey(Date.now()); const v=plog.days[k]||(plog.days[k]={});
+    if(slot==='breath') v.breath=!v.breath; else v.body = v.body ? null : key;
+    if(!v.breath && !v.body) delete plog.days[k]; savePL(); renderPractice(); };
+  return c;
+}
+function renderPractice(){
+  const k=dayKey(Date.now()), v=plog.days[k]||{}, body=bodyFor(k);
+  document.querySelectorAll('#pSeg button').forEach(b=>b.classList.toggle('on',b.dataset.b===body));
+  const C=$('#pCards'); C.innerHTML='';
+  C.appendChild(pCard('breath','breath',!!v.breath));
+  C.appendChild(pCard(body,'body',v.body===body));
+  const s=pStreak(); $('#pChip').textContent=`${s}-day streak`;
+  $('#pSub').textContent = v.breath&&v.body ? 'Both done today. Beautiful work.' : `Today: breathe + ${body==='tre'?'TRE':'Bioenergetics'}. 30 to 60 minutes.`;
+  const cal=$('#pCal'); cal.innerHTML='';
+  for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const x=plog.days[dayKey(d)]||{};
+    const el=document.createElement('div'); el.className = x.breath&&x.body?'full':(x.breath||x.body)?'b':'';
+    el.innerHTML=`${d.getDate()}<br>${x.body==='tre'?'TRE':x.body==='bio'?'Bio':i===0?'today':''}`; cal.appendChild(el); }
+}
+document.querySelectorAll('#pSeg button').forEach(b=>b.onclick=()=>{ const k=dayKey(Date.now());
+  plog.override[k]=b.dataset.b; const v=plog.days[k]; if(v&&v.body) v.body=b.dataset.b; savePL(); renderPractice(); });
+
 /* tabs */
 function go(v){ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
-  if(v==='challenge') renderChallenge(); if(v==='journal') renderJournal(); if(v==='guide') storageLine(); scrollTo(0,0); }
+  if(v==='practice') renderPractice(); if(v==='challenge') renderChallenge(); if(v==='journal') renderJournal(); if(v==='guide') storageLine(); scrollTo(0,0); }
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.v));
 
 $('#greet').textContent=greet(); renderOpts(); paintPlay(); renderChallenge(); renderList();
