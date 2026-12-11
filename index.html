@@ -134,6 +134,27 @@ textarea{width:100%;min-height:110px;background:var(--card2);border:1px solid va
 .cal div.b{border-color:#6a5430;color:var(--gold2)}
 .cal div.full{background:var(--gold);color:#1a1309;border-color:var(--gold)}
 .tab{min-width:56px;padding:4px 6px}
+.mcard{margin-top:18px;background:linear-gradient(160deg,#2a2013,#17130e 70%);border:1px solid #5a4528;border-radius:20px;padding:16px}
+.mcard.done{border-color:var(--gold)}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.mtitle{font-family:var(--serif);font-size:22px;margin-top:3px}
+.msub{color:var(--dim);font-size:14px;line-height:1.45;margin:8px 0 4px}
+.mrow{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.mrow:first-child{border-top:0}
+.mchk{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #4a3b22;color:var(--gold2);font-weight:600}
+.mrow.on .mchk{background:var(--gold);color:#1a1309;border-color:var(--gold)}
+.mmeta{flex:1;min-width:0}
+.mmeta b{display:block;font-weight:500}
+.mmeta span{display:block;font-size:12px;color:var(--dim);margin-top:2px}
+.mact{flex:none;padding:9px 14px;border-radius:999px;background:var(--gold);color:#1a1309;font-weight:600;font-size:14px;text-decoration:none}
+.mrow.on .mact{background:transparent;color:var(--gold2);border:1px solid #4a3b22}
+.why p{color:var(--dim);line-height:1.5;margin:10px 0}
+.why b{color:var(--text)}
+.why .quote{font-family:var(--serif);color:var(--gold2);font-size:16px}
+.why .quote span{font-family:var(--sans);font-size:12px;color:var(--faint)}
+.chaps{display:flex;gap:6px;margin-top:8px}
+.chap{flex:1;font-size:12px;padding:7px 4px;border-radius:999px;border:1px solid #3a2f1f;color:var(--dim)}
+.chap.on{background:#3a2f1f;color:var(--gold2);border-color:#6a5430}
 
 .step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:12px}
 .step.done{border-color:#6a5430;background:#1b1610}
@@ -173,6 +194,7 @@ textarea{width:100%;min-height:110px;background:var(--card2);border:1px solid va
     <div class="status" id="status"></div>
     <div class="warn" id="notStandalone" hidden>You're in Safari. Add this page to your Home Screen first, then open it from the icon and load your tracks there. An iPhone keeps the Home Screen app's storage separate from Safari's.</div>
   </div>
+  <div id="morning"></div>
   <div id="list"></div>
 </section>
 
@@ -286,6 +308,7 @@ textarea{width:100%;min-height:110px;background:var(--card2);border:1px solid va
     <button class="pbtn" id="playBtn" aria-label="Play or pause"></button>
   </div>
   <div class="bar"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0"><span id="dur">0:00</span></div>
+  <div class="chaps" id="chaps" hidden></div>
   <div class="timerline" id="timerLine"></div>
 </div>
 
@@ -310,6 +333,11 @@ textarea{width:100%;min-height:110px;background:var(--card2);border:1px solid va
 
 <script>
 const CAT = [
+  {sec:"Morning: The Science of Getting Rich", items:[
+    ["s00","Chapters 4, 14, 7","Think, give, thank. Every morning.",1455],
+    ["s04","Chapter 4: The First Principle","Think",625],
+    ["s14","Chapter 14: The Impression of Increase","Give",421],
+    ["s07","Chapter 7: Gratitude","Thank",405]]},
   {sec:"Start here", items:[
     ["f01","432 Hz with music","Day one. Ease in.",213],
     ["f02","432 Hz with music","Once a day for your first week.",600]]},
@@ -361,7 +389,7 @@ const listIds=()=>tx('readonly',s=>s.getAllKeys());
 const clearAll=()=>tx('readwrite',s=>s.clear());
 
 function idFromName(name){
-  const m = name.match(/^\s*([fmg]\d\d)\b/i); if(m) return m[1].toLowerCase();
+  const m = name.match(/^\s*([fmgs]\d\d)\b/i); if(m) return m[1].toLowerCase();
   const n = name.toLowerCase().replace(/[^a-z0-9]+/g,' ');
   const rules = [
     [/432hz with music 3 min/,'f01'],[/432hz with music 10 min/,'f02'],[/432hz with music 24|meditation music 24/,'f03'],[/432hz (with music )?1 hour with music|432hz with music 1 hour/,'f04'],
@@ -394,7 +422,7 @@ async function renderList(){
       L.appendChild(b);
     }
   }
-  storageLine();
+  storageLine(); renderMorning();
 }
 function flash(msg){ $('#greet').textContent=msg; setTimeout(()=>$('#greet').textContent=greet(),3000); }
 function greet(){ const h=new Date().getHours(); return (h<12?'Good morning.':h<18?'Good afternoon.':'Good evening.')+' Take a breath.'; }
@@ -418,7 +446,7 @@ $('#file').onchange = async e => {
   await renderList();
 };
 async function storageLine(){
-  let t=`${have.size} of 21 tracks saved on this phone.`;
+  let t=`${have.size} of ${Object.keys(BYID).length} tracks saved on this phone.`;
   try{ if(navigator.storage&&navigator.storage.estimate){ const e=await navigator.storage.estimate(); t+=` Using about ${Math.round((e.usage||0)/1048576)} MB.`; } }catch(_){}
   $('#storageLine').textContent=t;
 }
@@ -433,7 +461,7 @@ async function toggle(id){
   if (objUrl) URL.revokeObjectURL(objUrl);
   objUrl = URL.createObjectURL(blob); current=id;
   audio.src=objUrl; audio.loop=loopOn; audio.currentTime=0;
-  const t=BYID[id]; $('#pT').textContent=t.title; $('#pN').textContent=t.note+' · '+lenLabel(t.len); $('#dur').textContent=fmt(t.len);
+  const t=BYID[id]; $('#pT').textContent=t.title; $('#pN').textContent=t.note+' · '+lenLabel(t.len); $('#dur').textContent=fmt(t.len); renderChaps(id);
   $('#player').classList.add('on'); $('#jFor').textContent='Note for: '+t.title+' ('+t.note.toLowerCase()+')';
   if ('mediaSession' in navigator){
     navigator.mediaSession.metadata=new MediaMetadata({title:t.title, artist:t.note, album:'Frequencies',
@@ -448,7 +476,10 @@ let loopOn=false; $('#loopBtn').onclick=()=>{ loopOn=!loopOn; audio.loop=loopOn;
 function paintPlay(){ $('#playBtn').innerHTML = audio.paused?ICON_PLAY:ICON_PAUSE;
   document.querySelectorAll('.track').forEach(b=>{ const on=b.dataset.id===current; b.classList.toggle('playing',on); b.querySelector('.dot').innerHTML = on&&!audio.paused?ICON_PAUSE:ICON_PLAY; }); }
 audio.addEventListener('play',paintPlay); audio.addEventListener('pause',paintPlay);
-audio.addEventListener('ended',()=>{ paintPlay(); go('journal'); });
+audio.addEventListener('ended',()=>{ paintPlay();
+  if(current==='s00'){ setMorning('read',true); go('listen'); $('#morning').scrollIntoView({behavior:'smooth'}); }
+  else if(current&&current[0]==='s'){ /* single chapter: stay put */ }
+  else go('journal'); });
 let seeking=false; const seek=$('#seek');
 seek.addEventListener('input',()=>{ seeking=true; const d=audio.duration||BYID[current]?.len||0; $('#cur').textContent=fmt(seek.value/1000*d); seek.style.setProperty('--p',seek.value/10+'%'); });
 seek.addEventListener('change',()=>{ const d=audio.duration||0; if(d) audio.currentTime=seek.value/1000*d; seeking=false; });
@@ -459,6 +490,7 @@ let lastT=null;
 audio.addEventListener('timeupdate',()=>{
   const d=audio.duration||0, c=audio.currentTime;
   if(!seeking && d){ seek.value=Math.round(c/d*1000); seek.style.setProperty('--p',(c/d*100)+'%'); $('#cur').textContent=fmt(c); }
+  if(CHAPS[current]) paintChap(c);
   if(!audio.paused && lastT!==null){ const dt=c-lastT; if(dt>0 && dt<2) addListen(dt); }
   lastT=c;
 });
@@ -614,6 +646,52 @@ function renderPractice(){
 }
 document.querySelectorAll('#pSeg button').forEach(b=>b.onclick=()=>{ const k=dayKey(Date.now());
   plog.override[k]=b.dataset.b; const v=plog.days[k]; if(v&&v.body) v.body=b.dataset.b; savePL(); renderPractice(); });
+
+/* ---------- morning ritual: Science of Getting Rich ch 4, 14, 7 + two songs ---------- */
+const CHAPS = { s00: [[0,'Chapter 4','Think'],[627.3,'Chapter 14','Give'],[1050,'Chapter 7','Thank']] };
+let lastChap=null;
+function renderChaps(id){ const el=$('#chaps'); lastChap=null; const c=CHAPS[id]; el.hidden=!c; el.innerHTML=''; if(!c) return;
+  c.forEach(([t,name,word],i)=>{ const b=document.createElement('button'); b.className='chap'; b.dataset.i=i; b.textContent=`${name.replace('Chapter ','Ch ')} · ${word}`;
+    b.onclick=()=>{ audio.currentTime=t; if(audio.paused) audio.play(); }; el.appendChild(b); }); }
+function paintChap(t){ const c=CHAPS[current]; let i=0; c.forEach((x,j)=>{ if(t>=x[0]) i=j; }); if(i===lastChap) return; lastChap=i;
+  $('#pN').textContent=`${c[i][1]} · part ${i+1} of 3 · ${c[i][2]}`; document.querySelectorAll('#chaps .chap').forEach(b=>b.classList.toggle('on',+b.dataset.i===i)); }
+
+const SONGS=[['b0cAWgTPiwM','I Can See Clearly Now','Johnny Nash','2:49'],['CC0RanPRr_0','Pretend','Nat King Cole','2:46']];
+const MKEY='freq-morning-v1'; const mlog=JSON.parse(localStorage.getItem(MKEY)||'{"days":{}}'); mlog.days ||= {};
+function setMorning(key,val){ const k=dayKey(Date.now()); const v=mlog.days[k]||(mlog.days[k]={}); v[key]= val===undefined ? !v[key] : val;
+  if(!v.read&&!v.s1&&!v.s2) delete mlog.days[k]; localStorage.setItem(MKEY,JSON.stringify(mlog)); renderMorning(); }
+const mFull=v=>v&&v.read&&v.s1&&v.s2;
+function mStreak(){ let n=0; const d=new Date(); if(!mFull(mlog.days[dayKey(d)])) d.setDate(d.getDate()-1);
+  while(mFull(mlog.days[dayKey(d)])){ n++; d.setDate(d.getDate()-1);} return n; }
+function renderMorning(){
+  const box=$('#morning'); if(!box) return;
+  const v=mlog.days[dayKey(Date.now())]||{}, full=mFull(v), st=mStreak(), day= full?st:st+1;
+  const haveCh = have.has('s00');
+  box.innerHTML=`<div class="mcard${full?' done':''}">
+    <div class="mhead"><div><div class="kind">Morning ritual</div><div class="mtitle">${full?'Done for today':'Start your day here'}</div></div>
+      <span class="chip">${day>90?`Day ${day} · 90 done ✦`:`Day ${day} of 90`}</span></div>
+    <p class="msub">Bob Proctor's routine from <i>The Science of Getting Rich</i>: three chapters in order, then two songs. About 30 minutes.</p>
+    <div class="mrows"></div>
+    <div class="status" id="mstatus"></div>
+    <details class="alts"><summary>Why this order</summary><div class="why">
+      <p><b>Chapter 4, think.</b> Hold one clear, specific picture of what you want, even when what you see says otherwise. The hardest work there is.</p>
+      <p><b>Chapter 14, give.</b> Leave every person better than you found them. Give more in value than you take in money. Create, don't compete.</p>
+      <p><b>Chapter 7, thank.</b> Gratitude keeps your mind on the best and builds the faith the rest depends on.</p>
+      <p><b>The songs</b> lock in the feeling: see clearly past the obstacles, and live as if it's already yours.</p>
+      <p class="quote">"The riches they receive will be in exact proportion to the definiteness of their vision, the fixity of their purpose, the steadiness of their faith, and the depth of their gratitude."<br><span>Wallace D. Wattles, 1910</span></p>
+      <p>Bonus habit: say "advancing" before people's names. "Good morning, advancing friend."</p>
+    </div></details></div>`;
+  const rows=box.querySelector('.mrows');
+  const row=(key,n,title,sub,actLabel,act)=>{ const r=document.createElement('div'); r.className='mrow'+(v[key]?' on':'');
+    r.innerHTML=`<button class="mchk" aria-label="Mark done">${v[key]?'✓':n}</button><div class="mmeta"><b></b><span></span></div>`;
+    r.querySelector('b').textContent=title; r.querySelector('span').textContent=sub; r.querySelector('.mchk').onclick=()=>setMorning(key);
+    const a=act(); a.className='mact'; a.textContent=actLabel; r.appendChild(a); rows.appendChild(r); };
+  row('read',1,'Chapters 4, 14, 7','The Science of Getting Rich · 24 min', haveCh?(current==='s00'&&!audio.paused?'Pause':'Play'):'Load', ()=>{ const b=document.createElement('button');
+    b.onclick=()=>{ if(haveCh) toggle('s00'); else { statusEl='#mstatus'; $('#file').click(); } }; return b; });
+  SONGS.forEach(([id,t,by,dur],i)=>row('s'+(i+1),i+2,t,`${by} · ${dur} · YouTube`,'Play',()=>{ const a=document.createElement('a'); a.href=yt(id); a.target='_blank'; a.rel='noopener';
+    a.onclick=()=>setTimeout(()=>setMorning('s'+(i+1),true),300); return a; }));
+}
+audio.addEventListener('play',()=>{ if(current==='s00') renderMorning(); }); audio.addEventListener('pause',()=>{ if(current==='s00') renderMorning(); });
 
 /* tabs */
 function go(v){ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
