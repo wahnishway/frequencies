@@ -148,6 +148,11 @@ textarea{width:100%;min-height:110px;background:var(--card2);border:1px solid va
 .mmeta span{display:block;font-size:12px;color:var(--dim);margin-top:2px}
 .mact{flex:none;padding:9px 14px;border-radius:999px;background:var(--gold);color:#1a1309;font-weight:600;font-size:14px;text-decoration:none}
 .mrow.on .mact{background:transparent;color:var(--gold2);border:1px solid #4a3b22}
+.points{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.pt{display:flex;gap:12px;padding:8px 0}
+.pt .pn{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--gold);color:var(--gold2);display:grid;place-items:center;font-size:13px}
+.pt b{display:block;color:var(--text)}
+.pt span{color:var(--dim);line-height:1.45;font-size:14px}
 .why p{color:var(--dim);line-height:1.5;margin:10px 0}
 .why b{color:var(--text)}
 .why .quote{font-family:var(--serif);color:var(--gold2);font-size:16px}
@@ -195,6 +200,7 @@ textarea{width:100%;min-height:110px;background:var(--card2);border:1px solid va
     <div class="warn" id="notStandalone" hidden>You're in Safari. Add this page to your Home Screen first, then open it from the icon and load your tracks there. An iPhone keeps the Home Screen app's storage separate from Safari's.</div>
   </div>
   <div id="morning"></div>
+  <div id="cyber"></div>
   <div id="list"></div>
 </section>
 
@@ -338,6 +344,8 @@ const CAT = [
     ["s04","Chapter 4: The First Principle","Think",625],
     ["s14","Chapter 14: The Impression of Increase","Give",421],
     ["s07","Chapter 7: Gratitude","Thank",405]]},
+  {sec:"21 days: Psycho-Cybernetics", items:[
+    ["c02","Chapter 2: The Success Mechanism","Maxwell Maltz. 21 days.",2267]]},
   {sec:"Start here", items:[
     ["f01","432 Hz with music","Day one. Ease in.",213],
     ["f02","432 Hz with music","Once a day for your first week.",600]]},
@@ -389,7 +397,7 @@ const listIds=()=>tx('readonly',s=>s.getAllKeys());
 const clearAll=()=>tx('readwrite',s=>s.clear());
 
 function idFromName(name){
-  const m = name.match(/^\s*([fmgs]\d\d)\b/i); if(m) return m[1].toLowerCase();
+  const m = name.match(/^\s*([fmgsc]\d\d)\b/i); if(m) return m[1].toLowerCase();
   const n = name.toLowerCase().replace(/[^a-z0-9]+/g,' ');
   const rules = [
     [/432hz with music 3 min/,'f01'],[/432hz with music 10 min/,'f02'],[/432hz with music 24|meditation music 24/,'f03'],[/432hz (with music )?1 hour with music|432hz with music 1 hour/,'f04'],
@@ -422,7 +430,7 @@ async function renderList(){
       L.appendChild(b);
     }
   }
-  storageLine(); renderMorning();
+  storageLine(); renderMorning(); renderCyber();
 }
 function flash(msg){ $('#greet').textContent=msg; setTimeout(()=>$('#greet').textContent=greet(),3000); }
 function greet(){ const h=new Date().getHours(); return (h<12?'Good morning.':h<18?'Good afternoon.':'Good evening.')+' Take a breath.'; }
@@ -478,6 +486,7 @@ function paintPlay(){ $('#playBtn').innerHTML = audio.paused?ICON_PLAY:ICON_PAUS
 audio.addEventListener('play',paintPlay); audio.addEventListener('pause',paintPlay);
 audio.addEventListener('ended',()=>{ paintPlay();
   if(current==='s00'){ setMorning('read',true); go('listen'); $('#morning').scrollIntoView({behavior:'smooth'}); }
+  else if(current==='c02'){ setCyber('listen',true); go('listen'); $('#cyber').scrollIntoView({behavior:'smooth'}); }
   else if(current&&current[0]==='s'){ /* single chapter: stay put */ }
   else go('journal'); });
 let seeking=false; const seek=$('#seek');
@@ -648,13 +657,14 @@ document.querySelectorAll('#pSeg button').forEach(b=>b.onclick=()=>{ const k=day
   plog.override[k]=b.dataset.b; const v=plog.days[k]; if(v&&v.body) v.body=b.dataset.b; savePL(); renderPractice(); });
 
 /* ---------- morning ritual: Science of Getting Rich ch 4, 14, 7 + two songs ---------- */
-const CHAPS = { s00: [[0,'Chapter 4','Think'],[627.3,'Chapter 14','Give'],[1050,'Chapter 7','Thank']] };
+const CHAPS = { s00: [[0,'Chapter 4','Think'],[627.3,'Chapter 14','Give'],[1050,'Chapter 7','Thank']],
+  c02: [[0,'Chapter 2','Listen'],[1990,'The 21-day plan','Plan'],[2045,'The 5 points','Points']] };
 let lastChap=null;
 function renderChaps(id){ const el=$('#chaps'); lastChap=null; const c=CHAPS[id]; el.hidden=!c; el.innerHTML=''; if(!c) return;
-  c.forEach(([t,name,word],i)=>{ const b=document.createElement('button'); b.className='chap'; b.dataset.i=i; b.textContent=`${name.replace('Chapter ','Ch ')} · ${word}`;
+  c.forEach(([t,name,word],i)=>{ const b=document.createElement('button'); b.className='chap'; b.dataset.i=i; b.textContent= id==='c02' ? name.replace('Chapter ','Ch ') : `${name.replace('Chapter ','Ch ')} · ${word}`;
     b.onclick=()=>{ audio.currentTime=t; if(audio.paused) audio.play(); }; el.appendChild(b); }); }
 function paintChap(t){ const c=CHAPS[current]; let i=0; c.forEach((x,j)=>{ if(t>=x[0]) i=j; }); if(i===lastChap) return; lastChap=i;
-  $('#pN').textContent=`${c[i][1]} · part ${i+1} of 3 · ${c[i][2]}`; document.querySelectorAll('#chaps .chap').forEach(b=>b.classList.toggle('on',+b.dataset.i===i)); }
+  $('#pN').textContent= current==='c02' ? `Psycho-Cybernetics · ${c[i][1]}` : `${c[i][1]} · part ${i+1} of ${c.length} · ${c[i][2]}`; document.querySelectorAll('#chaps .chap').forEach(b=>b.classList.toggle('on',+b.dataset.i===i)); }
 
 const SONGS=[['b0cAWgTPiwM','I Can See Clearly Now','Johnny Nash','2:49'],['CC0RanPRr_0','Pretend','Nat King Cole','2:46']];
 const MKEY='freq-morning-v1'; const mlog=JSON.parse(localStorage.getItem(MKEY)||'{"days":{}}'); mlog.days ||= {};
@@ -692,6 +702,50 @@ function renderMorning(){
     a.onclick=()=>setTimeout(()=>setMorning('s'+(i+1),true),300); return a; }));
 }
 audio.addEventListener('play',()=>{ if(current==='s00') renderMorning(); }); audio.addEventListener('pause',()=>{ if(current==='s00') renderMorning(); });
+
+/* ---------- 21 days: Psycho-Cybernetics chapter 2 + the 5 points ---------- */
+const POINTS=[
+  ['Aim','Your success mechanism needs a goal. See it as already real now, either already here or waiting to be found.'],
+  ['Trust','Think in end results. Don’t worry that you can’t see the how yet. Give it the goal and it supplies the means.'],
+  ['Relax','Don’t fear mistakes or temporary failure. It reaches the goal by going forward, missing, and correcting course.'],
+  ['Learn','Every skill comes from trial and error. Keep the successful attempts, forget the misses, and repeat what worked.'],
+  ['Do','Trust it to work and don’t force it or worry it. Act as if it’s there and it will come through. "Do the thing and you will have the power." (Emerson)']];
+const CKEY='freq-cyber-v1'; const clog=JSON.parse(localStorage.getItem(CKEY)||'{"days":{}}'); clog.days ||= {};
+function setCyber(key,val){ const k=dayKey(Date.now()); const v=clog.days[k]||(clog.days[k]={}); v[key]= val===undefined ? !v[key] : val;
+  if(!v.listen&&!v.points&&!v.picture) delete clog.days[k]; localStorage.setItem(CKEY,JSON.stringify(clog)); renderCyber(); }
+const cFull=v=>v&&v.listen&&v.points;
+function renderCyber(){
+  const box=$('#cyber'); if(!box) return;
+  const v=clog.days[dayKey(Date.now())]||{}, full=cFull(v);
+  const done=Object.values(clog.days).filter(cFull).length, day= full?done:done+1;
+  const haveCh=have.has('c02');
+  box.innerHTML=`<div class="mcard${full?' done':''}">
+    <div class="mhead"><div><div class="kind">21 days · Psycho-Cybernetics</div><div class="mtitle">${full?'Done for today':'The success mechanism'}</div></div>
+      <span class="chip">${done>=21?`21 days done ✦`:`Day ${day} of 21`}</span></div>
+    <p class="msub">Maxwell Maltz, Chapter 2. Listen to the chapter, then read the 5 points. The book says at least 3 times a week for 21 days; every day is better.</p>
+    <div class="mrows"></div>
+    <div class="status" id="cstatus"></div>
+    <div class="points"><div class="kind">Read these each day</div>${POINTS.map((p,i)=>`<div class="pt"><span class="pn">${i+1}</span><div><b>${p[0]}</b><span>${p[1]}</span></div></div>`).join('')}</div>
+    <details class="alts"><summary>The 21-day plan</summary><div class="why">
+      <p><b>Listen</b> to this chapter at least 3 times a week for the first 21 days. Study it and digest it.</p>
+      <p><b>Notice</b> examples of the success mechanism at work in your own life and in your friends' lives.</p>
+      <p><b>Question</b> the limiting ideas about yourself that may be causing results you no longer want.</p>
+      <p><b>Memorize</b> the 5 points above.</p>
+      <p><b>Picture it.</b> Pick one target. Spend 10 to 15 minutes a day, eyes closed, turning it from a vague idea into a detailed, full-color picture that shows up the same way every time. Writing it out or collecting pictures helps.</p>
+    </div></details></div>`;
+  const rows=box.querySelector('.mrows');
+  const row=(key,n,title,sub,act)=>{ const r=document.createElement('div'); r.className='mrow'+(v[key]?' on':'');
+    r.innerHTML=`<button class="mchk" aria-label="Mark done">${v[key]?'✓':n}</button><div class="mmeta"><b></b><span></span></div>`;
+    r.querySelector('b').textContent=title; r.querySelector('span').textContent=sub; r.querySelector('.mchk').onclick=()=>setCyber(key);
+    if(act){ const a=act(); a.className='mact'; r.appendChild(a); } rows.appendChild(r); };
+  row('listen',1,'Chapter 2','Discovering the Success Mechanism · 38 min',()=>{ const b=document.createElement('button');
+    b.textContent= haveCh?(current==='c02'&&!audio.paused?'Pause':'Play'):'Load';
+    b.onclick=()=>{ if(haveCh) toggle('c02'); else { statusEl='#cstatus'; $('#file').click(); } }; return b; });
+  row('points',2,'Read the 5 points','Aim, trust, relax, learn, do',()=>{ const b=document.createElement('button'); b.textContent='Read';
+    b.onclick=()=>{ box.querySelector('.points').scrollIntoView({behavior:'smooth',block:'center'}); setCyber('points',true); }; return b; });
+  row('picture',3,'Mental picture','Optional · 10 to 15 min, eyes closed',null);
+}
+audio.addEventListener('play',()=>{ if(current==='c02') renderCyber(); }); audio.addEventListener('pause',()=>{ if(current==='c02') renderCyber(); });
 
 /* tabs */
 function go(v){ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
