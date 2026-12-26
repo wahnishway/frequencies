@@ -148,6 +148,12 @@ textarea{width:100%;min-height:110px;background:var(--card2);border:1px solid va
 .mmeta span{display:block;font-size:12px;color:var(--dim);margin-top:2px}
 .mact{flex:none;padding:9px 14px;border-radius:999px;background:var(--gold);color:#1a1309;font-weight:600;font-size:14px;text-decoration:none}
 .mrow.on .mact{background:transparent;color:var(--gold2);border:1px solid #4a3b22}
+span.mchk{display:grid;place-items:center}
+.wbtimer{margin:12px 0;padding:14px;border:1px solid var(--gold);border-radius:16px;text-align:center}
+.wbclock{font-family:var(--serif);font-size:48px;color:var(--gold2);margin:4px 0}
+.wblog{display:block;width:100%;margin-top:8px;background:none;border:0;color:var(--faint);font:inherit;font-size:13px;text-decoration:underline;padding:6px}
+.wbhist p{color:var(--dim);font-size:13px;margin:6px 0}
+.wbhist b{color:var(--gold2);font-weight:500;margin-right:6px}
 .points{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .pt{display:flex;gap:12px;padding:8px 0}
 .pt .pn{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--gold);color:var(--gold2);display:grid;place-items:center;font-size:13px}
@@ -201,6 +207,7 @@ textarea{width:100%;min-height:110px;background:var(--card2);border:1px solid va
   </div>
   <div id="morning"></div>
   <div id="cyber"></div>
+  <div id="wbook"></div>
   <div id="list"></div>
 </section>
 
@@ -346,6 +353,9 @@ const CAT = [
     ["s07","Chapter 7: Gratitude","Thank",405]]},
   {sec:"21 days: Psycho-Cybernetics", items:[
     ["c02","Chapter 2: The Success Mechanism","Maxwell Maltz. 21 days.",2267]]},
+  {sec:"Workbook: 30 minutes, 3 times a week", items:[
+    ["w02","Relaxation","Concrete, marionette, your calm place",255],
+    ["w01","Theater of the Mind","Your 30-minute mental movie",223]]},
   {sec:"Start here", items:[
     ["f01","432 Hz with music","Day one. Ease in.",213],
     ["f02","432 Hz with music","Once a day for your first week.",600]]},
@@ -397,7 +407,7 @@ const listIds=()=>tx('readonly',s=>s.getAllKeys());
 const clearAll=()=>tx('readwrite',s=>s.clear());
 
 function idFromName(name){
-  const m = name.match(/^\s*([fmgsc]\d\d)\b/i); if(m) return m[1].toLowerCase();
+  const m = name.match(/^\s*([fmgscw]\d\d)\b/i); if(m) return m[1].toLowerCase();
   const n = name.toLowerCase().replace(/[^a-z0-9]+/g,' ');
   const rules = [
     [/432hz with music 3 min/,'f01'],[/432hz with music 10 min/,'f02'],[/432hz with music 24|meditation music 24/,'f03'],[/432hz (with music )?1 hour with music|432hz with music 1 hour/,'f04'],
@@ -430,7 +440,7 @@ async function renderList(){
       L.appendChild(b);
     }
   }
-  storageLine(); renderMorning(); renderCyber();
+  storageLine(); renderMorning(); renderCyber(); renderWB();
 }
 function flash(msg){ $('#greet').textContent=msg; setTimeout(()=>$('#greet').textContent=greet(),3000); }
 function greet(){ const h=new Date().getHours(); return (h<12?'Good morning.':h<18?'Good afternoon.':'Good evening.')+' Take a breath.'; }
@@ -487,7 +497,7 @@ audio.addEventListener('play',paintPlay); audio.addEventListener('pause',paintPl
 audio.addEventListener('ended',()=>{ paintPlay();
   if(current==='s00'){ setMorning('read',true); go('listen'); $('#morning').scrollIntoView({behavior:'smooth'}); }
   else if(current==='c02'){ setCyber('listen',true); go('listen'); $('#cyber').scrollIntoView({behavior:'smooth'}); }
-  else if(current&&current[0]==='s'){ /* single chapter: stay put */ }
+  else if(current&&(current[0]==='s'||current[0]==='w')){ /* single chapter or workbook guide: stay put */ }
   else go('journal'); });
 let seeking=false; const seek=$('#seek');
 seek.addEventListener('input',()=>{ seeking=true; const d=audio.duration||BYID[current]?.len||0; $('#cur').textContent=fmt(seek.value/1000*d); seek.style.setProperty('--p',seek.value/10+'%'); });
@@ -745,7 +755,82 @@ function renderCyber(){
     b.onclick=()=>{ box.querySelector('.points').scrollIntoView({behavior:'smooth',block:'center'}); setCyber('points',true); }; return b; });
   row('picture',3,'Mental picture','Optional · 10 to 15 min, eyes closed',null);
 }
-audio.addEventListener('play',()=>{ if(current==='c02') renderCyber(); }); audio.addEventListener('pause',()=>{ if(current==='c02') renderCyber(); });
+audio.addEventListener('play',()=>{ if(current==='c02') renderCyber(); if(current&&current[0]==='w') renderWB(); }); audio.addEventListener('pause',()=>{ if(current&&current[0]==='w') renderWB(); });
+
+/* ---------- Psycho-Cybernetics workbook: 30 min, 3x a week ---------- */
+const WB_PHASES=[['Relax',5,'Let each muscle group go a little. Then picture concrete legs, a loose marionette, your calm place.'],
+  ['Theater of the mind',20,'Eyes closed. Big screen. Watch yourself acting, feeling and being exactly who you want to be. Small details: sights, sounds, objects.'],
+  ['Write',5,'One line in your success diary: a win, a step toward the goal, or how the movie changed today.']];
+const WB_EXTRA=[
+  ['Study a role model','Pick one person who lives the way you want to. Read about them all week until you could ask them for advice in your imagination.'],
+  ['Challenge a "can\u2019t"','Have an honest talk with yourself. Find one problem you stopped trying to fix because you decided it couldn\u2019t be. Ask: is that fact, or an old belief?'],
+  ['Sharpen your eyes','After you leave a store or restaurant, stop and recall it in as much detail as you can. It slows you down and puts you where you are.'],
+  ['Carry the calm','A few times a day, stop for a moment and remember how your arms, legs, neck and face felt in your relaxation session.'],
+  ['Act boldly','Be willing to make a few mistakes to get what you want. Do one thing this week with courage instead of waiting to feel ready.'],
+  ['Accept yourself','You are not your mistakes. Notice a shortcoming without hating yourself for it, then correct course like the mechanism does.'],
+  ['Act, then correct','Don\u2019t plan every word. Speak and act, then adjust as you go, like a torpedo steering to its target. Stop criticizing yourself mid-move.'],
+  ['Build your shield','Make a mental picture you can call up when criticized or attacked, something that makes the words bounce off.']];
+const WKEY='freq-wbook-v1'; const wlog=JSON.parse(localStorage.getItem(WKEY)||'{"days":{},"movie":"","start":null}'); wlog.days ||= {};
+const saveWB=()=>localStorage.setItem(WKEY,JSON.stringify(wlog));
+function weekStart(d){ const x=new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; }
+function wbWeekCount(){ const a=weekStart(Date.now()); let n=0; for(let i=0;i<7;i++){ const d=new Date(a); d.setDate(a.getDate()+i); if(wlog.days[dayKey(d)]?.done) n++; } return n; }
+let wbTimer=null;
+function wbFinish(){ const k=dayKey(Date.now()); const v=wlog.days[k]||(wlog.days[k]={}); v.done=true; if(!wlog.start) wlog.start=k; wlog.run=null; saveWB(); renderWB(); }
+function chime(){ try{ const c=new (window.AudioContext||window.webkitAudioContext)(); const o=c.createOscillator(), g=c.createGain(); o.frequency.value=528; g.gain.setValueAtTime(.0001,c.currentTime); g.gain.exponentialRampToValueAtTime(.3,c.currentTime+.05); g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+2.5); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime+2.6);}catch(e){} }
+function wbTick(){ const box=$('#wbtimer'); if(!box||!wlog.run){ clearInterval(wbTimer); wbTimer=null; return; }
+  const el=(Date.now()-wlog.run)/1000; let acc=0, i=0; for(;i<WB_PHASES.length;i++){ if(el<acc+WB_PHASES[i][1]*60) break; acc+=WB_PHASES[i][1]*60; }
+  if(i>=WB_PHASES.length){ clearInterval(wbTimer); wbTimer=null; chime(); wbFinish(); return; }
+  if(wlog.lastPhase!==i){ if(wlog.lastPhase!=null) chime(); wlog.lastPhase=i; }
+  const left=Math.ceil(acc+WB_PHASES[i][1]*60-el);
+  box.innerHTML=`<div class="kind">Step ${i+1} of 3 · ${WB_PHASES[i][0]}</div><div class="wbclock">${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}</div><p class="msub">${WB_PHASES[i][2]}</p>`; }
+function renderWB(){
+  const box=$('#wbook'); if(!box) return;
+  const k=dayKey(Date.now()), v=wlog.days[k]||{}, wk=wbWeekCount(), total=Object.values(wlog.days).filter(x=>x.done).length;
+  const weekNo= wlog.start ? Math.floor((weekStart(Date.now())-weekStart(new Date(wlog.start+'T12:00')))/6048e5) : 0;
+  const ex=WB_EXTRA[((weekNo%WB_EXTRA.length)+WB_EXTRA.length)%WB_EXTRA.length];
+  const stage= total<10 ? `Movie stage: build and edit (session ${total+(v.done?0:1)} of 10). Keep changing it until the star, you, does it exactly right.`
+    : total<21 ? `Movie stage: replay (session ${total+(v.done?0:1)} of 21). Play the finished movie without changing it.` : 'Movie done ✦ Keep playing it, or write a new movie for your next goal.';
+  const running=!!wlog.run;
+  box.innerHTML=`<div class="mcard${v.done?' done':''}">
+    <div class="mhead"><div><div class="kind">Psycho-Cybernetics workbook</div><div class="mtitle">${v.done?'Session done today':'30-minute session'}</div></div>
+      <span class="chip">${wk>=3?`This week ${wk} of 3 ✦`:`This week ${wk} of 3`}</span></div>
+    <p class="msub">Like a workout: 30 minutes, at least 3 days a week. Maltz says give it that and "you will quite literally change your life." ${total} session${total===1?'':'s'} so far.</p>
+    <div class="wbtimer" id="wbtimer" ${running?'':'hidden'}></div>
+    <div class="mrows"></div>
+    <div class="status" id="wstatus"></div>
+    <div class="points"><div class="kind">My movie</div>
+      <p class="msub">${stage}</p>
+      <textarea id="wbMovie" placeholder="Write the movie you'll play: where you are, what you're doing, how you act and feel, the small details. Example: I walk into the meeting calm, shoulders back..."></textarea></div>
+    <div class="points"><div class="kind">Success diary</div>
+      <textarea id="wbDiary" placeholder="Today's win or step forward..."></textarea>
+      <div class="wbhist">${Object.entries(wlog.days).filter(([d,x])=>x.diary&&d!==k).sort().reverse().slice(0,5).map(([d,x])=>`<p><b>${d.slice(5)}</b> <span></span></p>`).join('')}</div></div>
+    <div class="points"><div class="kind">This week's extra exercise</div><div class="pt"><span class="pn">✦</span><div><b>${ex[0]}</b><span>${ex[1]}</span></div></div></div>
+    <details class="alts"><summary>How the session works</summary><div class="why">
+      <p><b>Relax, 5 minutes.</b> Let each muscle group go a little. Then let pictures do the rest: legs and arms made of heavy concrete sinking into the bed, a marionette with every string gone slack, and a calm scene from your past in full detail.</p>
+      <p><b>Theater of the mind, 20 minutes.</b> Sit before a big movie screen and watch yourself acting and feeling the way you want to be, as if you already are. Don't say "I'll act this way tomorrow." Just imagine it now. Vivid detail is what makes your nervous system treat it like real experience.</p>
+      <p><b>Write, 5 minutes.</b> Success diary: wins and progress. Write your movie first, then edit it over the first 10 sessions; after that, replay it unchanged.</p>
+      <p>Tap <b>Start 30 min</b> and a soft tone marks each step. Each guide is the book's own instructions, read aloud, about 4 minutes.</p>
+    </div></details></div>`;
+  const hist=box.querySelectorAll('.wbhist span'); Object.entries(wlog.days).filter(([d,x])=>x.diary&&d!==k).sort().reverse().slice(0,5).forEach(([d,x],i)=>{ hist[i].textContent=x.diary; });
+  const mv=box.querySelector('#wbMovie'); mv.value=wlog.movie||''; mv.oninput=()=>{ wlog.movie=mv.value; saveWB(); };
+  const di=box.querySelector('#wbDiary'); di.value=v.diary||''; di.oninput=()=>{ const t=wlog.days[k]||(wlog.days[k]={}); t.diary=di.value; if(!t.diary&&!t.done) delete wlog.days[k]; saveWB(); };
+  const rows=box.querySelector('.mrows');
+  const row=(n,title,sub,mk)=>{ const r=document.createElement('div'); r.className='mrow'+(v.done?' on':'');
+    r.innerHTML=`<span class="mchk">${v.done?'✓':n}</span><div class="mmeta"><b></b><span></span></div>`;
+    r.querySelector('.mmeta b').textContent=title; r.querySelector('.mmeta span').textContent=sub; const a=mk(); a.className='mact'; r.appendChild(a); rows.appendChild(r); };
+  const guide=id=>()=>{ const b=document.createElement('button'); b.textContent= have.has(id)?(current===id&&!audio.paused?'Pause':'Guide'):'Load';
+    b.onclick=()=>{ if(have.has(id)) toggle(id); else { statusEl='#wstatus'; $('#file').click(); } }; return b; };
+  row(1,'Relax','5 min · Guide: the book\u2019s relaxation, 4 min',guide('w02'));
+  row(2,'Theater of the mind','20 min · Guide: how to run your movie, 4 min',guide('w01'));
+  row(3, v.done?'Session logged':'Start your 30 minutes', v.done?'Tap Undo if that was a mistake':'Timer with a soft tone at each step',()=>{ const b=document.createElement('button');
+    if(v.done){ b.textContent='Undo'; b.onclick=()=>{ delete wlog.days[k].done; if(!wlog.days[k].diary) delete wlog.days[k]; saveWB(); renderWB(); }; }
+    else if(running){ b.textContent='Stop'; b.onclick=()=>{ wlog.run=null; wlog.lastPhase=null; saveWB(); renderWB(); }; }
+    else { b.textContent='Start 30 min'; b.onclick=()=>{ chime(); wlog.run=Date.now(); wlog.lastPhase=0; saveWB(); renderWB(); }; }
+    return b; });
+  if(!v.done){ const f=document.createElement('button'); f.className='wblog'; f.textContent='Did it on my own? Log today\u2019s session'; f.onclick=wbFinish; rows.appendChild(f); }
+  if(running){ wbTick(); if(!wbTimer) wbTimer=setInterval(wbTick,1000); }
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&wlog.run) wbTick(); }); audio.addEventListener('pause',()=>{ if(current==='c02') renderCyber(); });
 
 /* tabs */
 function go(v){ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
