@@ -155,6 +155,10 @@ span.mchk{display:grid;place-items:center}
 .wblog{display:block;width:100%;margin-top:8px;background:none;border:0;color:var(--faint);font:inherit;font-size:13px;text-decoration:underline;padding:6px}
 .wbhist p{color:var(--dim);font-size:13px;margin:6px 0}
 .wbhist b{color:var(--gold2);font-weight:500;margin-right:6px}
+.lqbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.lqbar .wblog{width:auto;margin:0}
+.lqq{font-family:var(--serif);font-weight:400!important;font-size:18px;line-height:1.4}
+.lqin{min-height:0;margin:6px 0}
 .points{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .pt{display:flex;gap:12px;padding:8px 0}
 .pt .pn{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--gold);color:var(--gold2);display:grid;place-items:center;font-size:13px}
@@ -207,6 +211,7 @@ span.mchk{display:grid;place-items:center}
     <div class="warn" id="notStandalone" hidden>You're in Safari. Add this page to your Home Screen first, then open it from the icon and load your tracks there. An iPhone keeps the Home Screen app's storage separate from Safari's.</div>
   </div>
   <div id="morning"></div>
+  <div id="lofty"></div>
   <div id="cyber"></div>
   <div id="wbook"></div>
   <div id="list"></div>
@@ -441,7 +446,7 @@ async function renderList(){
       L.appendChild(b);
     }
   }
-  storageLine(); renderMorning(); renderCyber(); renderWB();
+  storageLine(); renderMorning(); renderLofty(); renderCyber(); renderWB();
 }
 function flash(msg){ $('#greet').textContent=msg; setTimeout(()=>$('#greet').textContent=greet(),3000); }
 function greet(){ const h=new Date().getHours(); return (h<12?'Good morning.':h<18?'Good afternoon.':'Good evening.')+' Take a breath.'; }
@@ -832,6 +837,45 @@ function renderWB(){
   if(running){ wbTick(); if(!wbTimer) wbTimer=setInterval(wbTick,1000); }
 }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&wlog.run) wbTick(); });
+
+/* ---------- Lofty questions: read every morning ---------- */
+const LQ_DEFAULT=['Why do I have the fit, muscular body of an athlete?',
+  'Why do I have avalanches of abundance flowing down on me for all my dreams and intentions?',
+  'Why am I feeling so in love and committed to my partner?',
+  'Why do I have the discipline of an athlete and do the things every day that make my life better with ease?',
+  'Why do I find it so easy to be a successful business owner?'];
+const LKEY='freq-lofty-v1'; const llog=JSON.parse(localStorage.getItem(LKEY)||'{"days":{}}'); llog.days ||= {}; if(!Array.isArray(llog.qs)) llog.qs=LQ_DEFAULT.slice();
+const saveLQ=()=>localStorage.setItem(LKEY,JSON.stringify(llog));
+let lqEdit=false;
+function lqStreak(){ let n=0; const d=new Date(); if(!llog.days[dayKey(d)]) d.setDate(d.getDate()-1); while(llog.days[dayKey(d)]){ n++; d.setDate(d.getDate()-1);} return n; }
+function renderLofty(){
+  const box=$('#lofty'); if(!box) return;
+  const k=dayKey(Date.now()), done=!!llog.days[k], st=lqStreak(), day=done?st:st+1;
+  box.innerHTML=`<div class="mcard${done?' done':''}">
+    <div class="mhead"><div><div class="kind">Lofty questions</div><div class="mtitle">${done?'Asked for today':'Ask your mind'}</div></div>
+      <span class="chip">${done?`${st}-day streak`:`Day ${day}`}</span></div>
+    <p class="msub">Read each one slowly, out loud if you can. Don't answer it. Let your mind go looking for the reasons why it's already true, and feel it.</p>
+    <div class="points lq"></div>
+    <div class="lqbar"></div>
+    <details class="alts"><summary>Why questions work</summary><div class="why">
+      <p>A statement like "I am rich" can make your mind argue back. A question like "<b>Why</b> am I so rich?" does something different: your brain can't leave a question open, so it starts searching for answers and evidence.</p>
+      <p>Phrase each one as if it's already true, in the present tense, and start it with "why." Feel the answer instead of thinking it.</p>
+      <p>Tap <b>Edit</b> to change the wording or add your own. They save on this phone only.</p>
+    </div></details></div>`;
+  const list=box.querySelector('.lq'), bar=box.querySelector('.lqbar');
+  if(lqEdit){
+    llog.qs.forEach((q,i)=>{ const t=document.createElement('textarea'); t.className='lqin'; t.rows=2; t.value=q; t.oninput=()=>{ llog.qs[i]=t.value; saveLQ(); }; list.appendChild(t); });
+    const add=document.createElement('button'); add.className='mact'; add.textContent='+ Add a question'; add.onclick=()=>{ llog.qs.push('Why do I '); saveLQ(); renderLofty(); };
+    const ok=document.createElement('button'); ok.className='mact'; ok.textContent='Done editing'; ok.onclick=()=>{ llog.qs=llog.qs.map(x=>x.trim()).filter(Boolean); if(!llog.qs.length) llog.qs=LQ_DEFAULT.slice(); saveLQ(); lqEdit=false; renderLofty(); };
+    const rs=document.createElement('button'); rs.className='wblog'; rs.textContent='Reset to the original 5'; rs.onclick=()=>{ llog.qs=LQ_DEFAULT.slice(); saveLQ(); renderLofty(); };
+    bar.append(add,ok,rs);
+  } else {
+    llog.qs.forEach((q,i)=>{ const r=document.createElement('div'); r.className='pt'; r.innerHTML=`<span class="pn">${i+1}</span><div><b class="lqq"></b></div>`; r.querySelector('b').textContent=q; list.appendChild(r); });
+    const m=document.createElement('button'); m.className='mact'; m.textContent= done?'Undo':'I asked them today'; m.onclick=()=>{ if(done) delete llog.days[k]; else llog.days[k]=true; saveLQ(); renderLofty(); };
+    const e=document.createElement('button'); e.className='mact'; e.textContent='Edit'; e.onclick=()=>{ lqEdit=true; renderLofty(); };
+    bar.append(m,e);
+  }
+}
 
 /* iPhone keyboard fix: hide the bottom bars while typing, then snap them back to the bottom when the keyboard closes */
 const isField=el=>el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&!/^(file|range|checkbox|radio|button)$/i.test(el.type)));
