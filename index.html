@@ -161,6 +161,8 @@ span.mchk{display:grid;place-items:center}
 .lqin{min-height:0;margin:6px 0}
 .mcard.night{background:linear-gradient(160deg,#141a26,#0f0e10 70%);border-color:#2f3a52}
 .mcard.night.done{border-color:#7f8fb8}
+.mcard.nag{border-color:#8a6a35;margin-bottom:4px}
+.mcard.nag .mact{margin-top:10px}
 .points{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .pt{display:flex;gap:12px;padding:8px 0}
 .pt .pn{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--gold);color:var(--gold2);display:grid;place-items:center;font-size:13px}
@@ -210,8 +212,10 @@ span.mchk{display:grid;place-items:center}
     <p>Tap below and pick your MP3s from the <b>Files</b> app (the "For Phone" folder you saved). Select them all at once. They're stored on this phone, so they'll play without internet after this.</p>
     <button class="btn" id="pick">Choose MP3 files</button>
     <div class="status" id="status"></div>
+    <button class="btn ghost" id="restoreBtn1" style="margin-top:10px">Restore my progress from a backup</button>
     <div class="warn" id="notStandalone" hidden>You're in Safari. Add this page to your Home Screen first, then open it from the icon and load your tracks there. An iPhone keeps the Home Screen app's storage separate from Safari's.</div>
   </div>
+  <div id="backupNag"></div>
   <div id="morning"></div>
   <div id="lofty"></div>
   <div id="cyber"></div>
@@ -311,6 +315,14 @@ span.mchk{display:grid;place-items:center}
     <b style="color:var(--text)">Pure-tone:</b> the frequency alone, nothing else.</p>
   </div>
   <div class="card">
+    <h2 style="margin-top:0">Your progress</h2>
+    <p>Your streaks, ritual days, journal, movie and questions live inside this app on your phone. If the app is ever deleted and re-added, the phone erases them. A backup file in your Files app brings everything back.</p>
+    <p id="backupLine" class="sub"></p>
+    <button class="btn" id="backupBtn">Back up now</button>
+    <button class="btn ghost" id="restoreBtn2" style="margin-top:10px">Restore from a backup</button>
+    <div class="status" id="bstatus"></div>
+  </div>
+  <div class="card">
     <h2 style="margin-top:0">On this phone</h2>
     <p id="storageLine">Checking storage…</p>
     <button class="btn ghost" id="addMore">Add or replace tracks</button>
@@ -320,6 +332,7 @@ span.mchk{display:grid;place-items:center}
 </section>
 
 <input type="file" id="file" accept=".mp3,audio/mpeg" multiple hidden>
+<input type="file" id="restoreFile" accept=".json,application/json,text/plain" hidden>
 
 <div class="player" id="player">
   <div class="prow">
@@ -451,7 +464,7 @@ async function renderList(){
       L.appendChild(b);
     }
   }
-  storageLine(); renderMorning(); renderLofty(); renderCyber(); renderWB(); renderNight();
+  storageLine(); renderMorning(); renderLofty(); renderCyber(); renderWB(); renderNight(); renderBackup();
 }
 function flash(msg){ $('#greet').textContent=msg; setTimeout(()=>$('#greet').textContent=greet(),3000); }
 function greet(){ const h=new Date().getHours(); return (h<12?'Good morning.':h<18?'Good afternoon.':'Good evening.')+' Take a breath.'; }
@@ -908,6 +921,49 @@ function renderNight(){
   b.onclick=()=>{ if(haveN){ toggle('n01'); setTimeout(renderNight,300); } else { statusEl='#nstatus'; $('#file').click(); } }; r.appendChild(b); rows.appendChild(r);
 }
 audio.addEventListener('play',()=>{ if(current==='n01') renderNight(); }); audio.addEventListener('pause',()=>{ if(current==='n01') renderNight(); });
+
+/* ---------- Backup and restore (progress only; tracks reload from Files) ---------- */
+const BKEY='freq-backup-meta';
+function progressKeys(){ return Object.keys(localStorage).filter(k=>k.startsWith('freq-')&&k!==BKEY); }
+function snapshot(){ const data={}; progressKeys().forEach(k=>{ try{ data[k]=JSON.parse(localStorage.getItem(k)); }catch(_){ data[k]=localStorage.getItem(k); } });
+  return {app:'frequencies',version:1,made:new Date().toISOString(),data}; }
+async function backupNow(){
+  const snap=snapshot(), name=`Frequencies backup ${dayKey(Date.now())}.json`, text=JSON.stringify(snap,null,1);
+  const file=new File([text],name,{type:'application/json'}); let ok=false;
+  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:name}); ok=true; } }catch(e){ if(e&&e.name==='AbortError'){ $('#bstatus').textContent='Backup cancelled.'; return; } }
+  if(!ok){ const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
+  localStorage.setItem(BKEY,JSON.stringify({last:Date.now()})); $('#bstatus').textContent='Backed up. Choose "Save to Files" and keep it in the same folder as your tracks.'; renderBackup(); }
+function mergeVal(k,cur,inc){
+  if(cur==null) return inc; if(inc==null) return cur;
+  if(Array.isArray(cur)&&Array.isArray(inc)){ const seen=new Set(cur.map(x=>JSON.stringify(x))); return cur.concat(inc.filter(x=>!seen.has(JSON.stringify(x)))); }
+  if(typeof cur==='object'&&typeof inc==='object'){
+    if(k==='freq-log-v1'){ const o={...cur}; for(const d in inc) o[d]=Math.max(o[d]||0,inc[d]||0); return o; }
+    const o={...inc,...cur};
+    for(const f of ['days','override']) if(cur[f]||inc[f]){ o[f]={}; const a=inc[f]||{}, b=cur[f]||{}; for(const d of new Set([...Object.keys(a),...Object.keys(b)])){ const x=a[d], y=b[d]; o[f][d]=(x&&y&&typeof x==='object'&&typeof y==='object')?{...x,...Object.fromEntries(Object.entries(y).filter(([,v])=>v))}:(y||x); } }
+    if(k==='freq-wbook-v1'&&!cur.movie&&inc.movie) o.movie=inc.movie;
+    if(k==='freq-lofty-v1'&&inc.qs) o.qs=(cur.qs&&JSON.stringify(cur.qs)!==JSON.stringify(inc.qs)&&cur.edited)?cur.qs:inc.qs;
+    return o; }
+  return cur; }
+async function restoreFrom(file,statusSel){
+  try{ const snap=JSON.parse(await file.text()); if(!snap||snap.app!=='frequencies'||!snap.data) throw new Error('That file is not a Frequencies backup.');
+    let n=0; for(const [k,v] of Object.entries(snap.data)){ if(!k.startsWith('freq-')) continue; let cur=null; try{ cur=JSON.parse(localStorage.getItem(k)); }catch(_){}
+      const mv=mergeVal(k,cur,v); localStorage.setItem(k,JSON.stringify(mv)); n++;
+      if(k===KEY){ for(const d in log) delete log[d]; Object.assign(log,mv); } }
+    localStorage.setItem(BKEY,JSON.stringify({last:Date.now()}));
+    $(statusSel).textContent=`Restored ${n} sections. Reloading…`; setTimeout(()=>location.reload(),900);
+  }catch(e){ $(statusSel).textContent='Could not restore: '+(e.message||e); } }
+let restoreStatus='#bstatus';
+$('#restoreFile').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) restoreFrom(f,restoreStatus); };
+$('#restoreBtn1').onclick=()=>{ restoreStatus='#status'; $('#restoreFile').click(); };
+$('#restoreBtn2').onclick=()=>{ restoreStatus='#bstatus'; $('#restoreFile').click(); };
+$('#backupBtn').onclick=backupNow;
+function renderBackup(){
+  const m=JSON.parse(localStorage.getItem(BKEY)||'{}'), last=m.last||0, days=last?Math.floor((Date.now()-last)/864e5):null;
+  const line=$('#backupLine'); if(line) line.textContent= last?`Last backup: ${new Date(last).toLocaleDateString()} (${days===0?'today':days+' day'+(days===1?'':'s')+' ago'}).`:'No backup yet.';
+  const nag=$('#backupNag'); if(!nag) return; const used=progressKeys().length>0;
+  if(used&&(days===null||days>=7)){ nag.innerHTML=`<div class="mcard nag"><div class="mhead"><div><div class="kind">Keep your progress safe</div><div class="mtitle" style="font-size:20px">${last?`Last backup ${days} days ago`:'Back up your progress'}</div></div></div><p class="msub">Takes 5 seconds. Saves your streaks and ritual days to your Files app.</p><button class="mact" id="nagBtn">Back up now</button></div>`; $('#nagBtn').onclick=backupNow; }
+  else nag.innerHTML=''; }
+(async()=>{ try{ if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted())) await navigator.storage.persist(); }catch(_){} })();
 
 /* iPhone keyboard fix: hide the bottom bars while typing, then snap them back to the bottom when the keyboard closes */
 const isField=el=>el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&!/^(file|range|checkbox|radio|button)$/i.test(el.type)));
