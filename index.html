@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="freq-v14"><!-- keep equal to V in sw.js; tools/apps_health.py checks it -->
+<meta name="build" content="freq-v15"><!-- keep equal to V in sw.js; tools/apps_health.py checks it -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Frequencies</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -385,7 +385,8 @@ const CAT = [
   {sec:"21 days: Psycho-Cybernetics", items:[
     ["c02","Chapter 2: The Success Mechanism","Maxwell Maltz. 21 days.",2267]]},
   {sec:"Night: before sleep", items:[
-    ["n01","Lofty Questions Sleep Meditation","20 min. Relax, ask, feel it done, sleep.",1200]]},
+    ["n01","Lofty Questions Sleep Meditation","20 min. Relax, ask, feel it done, sleep.",1200],
+    ["n02","My Future Day","20 min. See it, feel it, sleep.",1200]]},
   {sec:"Workbook: 30 minutes, 3 times a week", items:[
     ["w02","Relaxation","Concrete, marionette, your calm place",255],
     ["w01","Theater of the Mind","Your 30-minute mental movie",223]]},
@@ -530,7 +531,7 @@ audio.addEventListener('play',paintPlay); audio.addEventListener('pause',paintPl
 audio.addEventListener('ended',()=>{ paintPlay();
   if(current==='s00'){ setMorning('read',true); go('listen'); $('#morning').scrollIntoView({behavior:'smooth'}); }
   else if(current==='c02'){ setCyber('listen',true); go('listen'); $('#cyber').scrollIntoView({behavior:'smooth'}); }
-  else if(current==='n01'){ setNight(true); }
+  else if(current==='n01'||current==='n02'){ setNight(true); }
   else if(current&&(current[0]==='s'||current[0]==='w')){ /* single chapter or workbook guide: stay put */ }
   else go('journal'); });
 let seeking=false; const seek=$('#seek');
@@ -920,24 +921,28 @@ function setNight(v){ const k=nightKey(); if(v===undefined) v=!nlog.days[k]; if(
 function nStreak(){ let n=0; const d=new Date(); if(d.getHours()<5) d.setDate(d.getDate()-1); if(!nlog.days[dayKey(d)]) d.setDate(d.getDate()-1); while(nlog.days[dayKey(d)]){ n++; d.setDate(d.getDate()-1);} return n; }
 function renderNight(){
   const box=$('#night'); if(!box) return;
-  const done=!!nlog.days[nightKey()], st=nStreak(), haveN=have.has('n01');
+  const done=!!nlog.days[nightKey()], st=nStreak();
   box.innerHTML=`<div class="mcard night${done?' done':''}">
     <div class="mhead"><div><div class="kind">Night · before sleep</div><div class="mtitle">${done?'Sleep well':'Your last 20 minutes'}</div></div>
       <span class="chip">${st?`${st}-night streak`:'Tonight'}</span></div>
-    <p class="msub">Lie down, lights off, phone face down. A calm voice relaxes you, asks your 5 lofty questions once, then has you feel it already done as you drift off. 432 Hz music underneath.</p>
+    <p class="msub">Lie down, lights off, phone face down. A calm voice relaxes you, asks your 5 lofty questions once, then has you feel it already done as you drift off. 432 Hz music underneath. Or play My Future Day and fall asleep inside the life you're building. Finishing either one counts your night.</p>
     <div class="mrows"></div><div class="status" id="nstatus"></div>
     <details class="alts"><summary>Why right before sleep</summary><div class="why">
       <p>The last thing in your mind before you fall asleep sinks in deepest. You're already half in the drowsy state where the subconscious is open and the critical voice goes quiet.</p>
       <p>Neville Goddard called it the state akin to sleep: relax completely, then feel your wish as already done, not hoped for. Vishen's lofty questions do the same thing from the other side, by giving your mind a "why" to search for all night.</p>
       <p>It stops on its own after 20 minutes, as long as the repeat button in the player is off. If you change your questions in the morning card, the recording still asks the original 5.</p>
     </div></details></div>`;
-  const rows=box.querySelector('.mrows'); const r=document.createElement('div'); r.className='mrow'+(done?' on':'');
-  r.innerHTML=`<button class="mchk" aria-label="Mark done">${done?'✓':'1'}</button><div class="mmeta"><b>Lofty Questions Sleep Meditation</b><span>20 min · relax, ask, feel it done, sleep</span></div>`;
-  r.querySelector('.mchk').onclick=()=>setNight();
-  const b=document.createElement('button'); b.className='mact'; b.textContent= haveN?(current==='n01'&&!audio.paused?'Pause':'Play'):'Load';
-  b.onclick=()=>{ if(haveN){ toggle('n01'); setTimeout(renderNight,300); } else { statusEl='#nstatus'; $('#file').click(); } }; r.appendChild(b); rows.appendChild(r);
+  const rows=box.querySelector('.mrows');
+  [['n01','Lofty Questions Sleep Meditation','20 min · relax, ask, feel it done, sleep'],['n02','My Future Day','20 min · see it, feel it, sleep']].forEach(([id,title,note],i)=>{
+    const r=document.createElement('div'), haveN=have.has(id); r.className='mrow'+(done?' on':'');
+    r.innerHTML=`<button class="mchk" aria-label="Mark tonight done">${done?'✓':i+1}</button><div class="mmeta"><b></b><span></span></div>`;
+    r.querySelector('b').textContent=title; r.querySelector('.mmeta span').textContent=note;
+    r.querySelector('.mchk').onclick=()=>setNight();
+    const b=document.createElement('button'); b.className='mact'; b.textContent= haveN?(current===id&&!audio.paused?'Pause':'Play'):'Load';
+    b.onclick=()=>{ if(haveN){ toggle(id); setTimeout(renderNight,300); } else { statusEl='#nstatus'; $('#file').click(); } }; r.appendChild(b); rows.appendChild(r);
+  });
 }
-audio.addEventListener('play',()=>{ if(current==='n01') renderNight(); }); audio.addEventListener('pause',()=>{ if(current==='n01') renderNight(); });
+audio.addEventListener('play',renderNight); audio.addEventListener('pause',renderNight);
 
 /* ---------- Backup and restore (progress only; tracks reload from Files) ---------- */
 const BKEY='freq-backup-meta';
